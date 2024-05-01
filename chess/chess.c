@@ -86,7 +86,7 @@ static void cpu_move(void){
     printk("MOVING CPU\n");
 
     // white board
-    if (chosen_color == 1){
+    if (chosen_color == 0){
         //while (!found_pawn){
             from_rank = (rand_num % range);
             rand_num = get_random_u32();
@@ -100,7 +100,7 @@ static void cpu_move(void){
         //}
 
     } // black baord
-    else if (chosen_color == 0){
+    else if (chosen_color == 1){
          while (!found_move){
             printk("FOUND PAWN %d\n", found_pawn);
             rand_num = get_random_u32();
@@ -222,33 +222,33 @@ static void cpu_move(void){
                     printk("PAWN: %d\n", option);
                     // 8 cases
                     switch (option) {
-                        // diagonal up left
+                        // diagonal down left
                         case 1:
                             printk("case 1\n");
-                            if (strncmp(black_board[from_rank - 1][from_file - 1], "W", 1) == 0){
+                            if (strncmp(black_board[from_rank + 1][from_file - 1], "W", 1) == 0){
                                 printk("case 1\n");
-                                black_board[from_rank - 1][from_file - 1] = "BP";
+                                black_board[from_rank + 1][from_file - 1] = "BP";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break; 
                         
-                        // up
+                        // forward
                         case 2:
                             printk("case 2\n");
-                            if (strncmp(black_board[from_rank - 1][from_file], "*", 1) == 0){
+                            if (strncmp(black_board[from_rank + 1][from_file], "*", 1) == 0){
                                 printk("case 2\n");
-                                black_board[from_rank - 1][from_file] = "BP";
+                                black_board[from_rank + 1][from_file] = "BP";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
-                        // diagonal up right
+                        // diagonal down right
                         case 3:
                             printk("case 3\n");
-                            if (strncmp(black_board[from_rank - 1][from_file + 1], "W", 1) == 0){
+                            if (strncmp(black_board[from_rank + 1][from_file + 1], "W", 1) == 0){
                                 printk("case 3\n");
-                                black_board[from_rank - 1][from_file + 1] = "BP";
+                                black_board[from_rank + 1][from_file + 1] = "BP";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
