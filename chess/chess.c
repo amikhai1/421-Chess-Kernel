@@ -133,8 +133,6 @@ static int user_move(char * move_comm){
             return -EINVAL;
         }
         
-        
-
     // black board user is black    
     }else if(chosen_color == 0){
         if (move_comm[0] != 'B'){
