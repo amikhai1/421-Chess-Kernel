@@ -56,9 +56,11 @@ char* reset_black_board[8][8] = {
 
 
 static char resp_buff[4096];
+static char *arg = NULL;
+//static char move_comm[4096];
 static int chosen_color; // black: 0, white: 1
 static int ongoing_game = 0; // no game: 0, game in progress: 1
-static int whose_move = 1; // user:0, cpu:1 CHANGE BACK TO ZERO LATER
+static int whose_move = 0; // user:0, cpu:1 CHANGE BACK TO ZERO LATER
 static int check = 0;
 static int mate = 0;
 
@@ -73,6 +75,79 @@ static int handle_comm(const char *comm);
 static void setup_game(void);
 static void display_board(void);
 static void cpu_move(void);
+static int user_move(char * move_comm);
+
+static int user_move(char * move_comm){
+    printk("USER'S MOVE\n");
+    // get rid of newline chararcter
+    move_comm[strcspn(move_comm, "\n")] = '\0';
+
+    // verifies its correct length
+    if ((strlen(move_comm) != 7) && (strlen(move_comm) != 10) && (strlen(move_comm) != 13)){
+        strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
+        printk("command wrong length: %ld \n", strlen(move_comm));
+        return -EINVAL;
+    }
+
+    // validate that the movement is within range of board
+    // check file: if 3 and 7 and numbers
+    // check rank: is it is between a and h
+    if (move_comm[3] < '1' || move_comm[3] > '8' || move_comm[6] < '1' || move_comm[6] > '8'){
+        strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
+        printk("rank is not within range\n");
+        return -EINVAL;
+    } 
+
+    // check rank: is it is between a and h
+    if (move_comm[2] < 'a' || move_comm[2] > 'z' || move_comm[5] < 'a' || move_comm[5] > 'z'){
+        strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
+        printk("rank is not within range\n");
+        return -EINVAL;
+    } 
+
+    // check for hyphen
+    if (move_comm[4] != '-'){
+        strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
+        printk("wrong format, no hyphen\n");
+        return -EINVAL;
+    }
+
+    // checks promotions and captures
+    if ((strlen(move_comm) == 10) && ((move_comm[7] != 'x') || (move_comm[7] != 'y'))){
+        strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
+        printk("wrong format either x or y\n");
+        return -EINVAL;
+
+    } else if ((strlen(move_comm) == 13) && ((move_comm[7] != 'x') && (move_comm[10] != 'y'))){
+        strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
+        printk("wrong format either x or y or wrong order\n");
+        return -EINVAL;
+    }
+
+    // ACTUAL GAMEPLAY
+    // white board user is white
+    if(chosen_color == 1){  
+        if (move_comm[0] != 'W'){
+            strncpy(resp_buff, "UNKCMD\n", sizeof(resp_buff) - 1);
+            printk("You cannot use opponent's pieces\n");
+            return -EINVAL;
+        }
+        
+        
+
+    // black board user is black    
+    }else if(chosen_color == 0){
+        if (move_comm[0] != 'B'){
+            strncpy(resp_buff, "UNKCMD\n", sizeof(resp_buff) - 1);
+            printk("You cannot use opponent's pieces\n");
+            return -EINVAL;
+
+        }
+
+    }
+    strncpy(resp_buff, "OK\n", sizeof(resp_buff) - 1);
+    return 0;
+}
 
 static void cpu_move(void){
     int from_rank, from_file;
@@ -84,7 +159,7 @@ static void cpu_move(void){
 
     printk("MOVING CPU\n");
 
-    // black board
+    // black board white cpu
     if (chosen_color == 0){
          while (!found_move){
             printk("FOUND PAWN %d\n", found_pawn);
@@ -1663,11 +1738,11 @@ static void display_board(void){
                 }
             }
             
-    }
+        }
     bytes += snprintf(buff + bytes, sizeof(buff) - bytes, "\n");
     strncpy(resp_buff, buff, sizeof(resp_buff) - 1);
 
-  }
+    }
 
 }
 
@@ -1693,7 +1768,7 @@ static void setup_game(void){
 static int handle_comm(const char *comm){
     int status = 0;
     char comm_code[3];
-    char *arg = NULL;
+    
 
     printk(KERN_INFO "HANDLE COMM\n");
 
@@ -1706,11 +1781,13 @@ static int handle_comm(const char *comm){
     strncpy(comm_code, comm, 2); // copies number (00 - 04)
     comm_code[2] = '\0';
 
+    //checks for argument
     if(comm[2] == ' '){
         arg = (char *)comm + 3;
     }
 
     printk(KERN_INFO "CURRENT COMM: %s\n", comm_code);
+    printk(KERN_INFO "CURRENT ARG: %s\n", arg);
 
     if(strcmp(comm_code, "00") == 0){
         printk(KERN_INFO "Case 00 and player chose %s\n", arg);
@@ -1749,11 +1826,12 @@ static int handle_comm(const char *comm){
             strncpy(resp_buff, "NOGAME\n", sizeof(resp_buff) - 1);
         }
         // out of turn
-        if (whose_move == 1){
+        else if (whose_move == 1){
             strncpy(resp_buff, "OOT\n", sizeof(resp_buff) - 1);
         } else {
             printk(KERN_INFO "User's Turn\n");
-            
+            //strncpy(move_comm, arg, sizeof(move_comm) - 1);
+            user_move(arg);
         }
     }
     else if (strcmp(comm_code, "03") == 0) {
@@ -1763,7 +1841,7 @@ static int handle_comm(const char *comm){
             strncpy(resp_buff, "NOGAME\n", sizeof(resp_buff) - 1);
         } 
         // out of turn
-        if (whose_move == 0){
+        else if (whose_move == 0){
             strncpy(resp_buff, "OOT\n", sizeof(resp_buff) - 1);
         } else {
             printk(KERN_INFO "CPU's Turn\n");
