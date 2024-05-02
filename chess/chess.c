@@ -125,73 +125,157 @@ static void cpu_move(void){
                     switch (option) {
                         // diagonal up left
                         case 1:
+                            if (from_file == 0){
+                                break;
+                            }
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "W", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank - 1][from_file - 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "*", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank - 1][from_file - 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // left
                         case 2:
+                            if (from_file == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank][from_file - 1], "W", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank][from_file - 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank][from_file - 1], "*", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank][from_file - 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal down left
                         case 3:
+                            if (from_file == 0){
+                                break;
+                            }
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "W", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank + 1][from_file - 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "*", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank + 1][from_file - 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // up
                         case 4:
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file], "W", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank - 1][from_file] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file], "*", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank - 1][from_file] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // down right
                         case 5:
+                            if (from_file == 7){
+                                break;
+                            }
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "W", 1) == 0){
+                                printk("case 5\n");
+                                white_board[from_rank + 1][from_file + 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "*", 1) == 0){
+                                printk("case 5\n");
+                                white_board[from_rank + 1][from_file + 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal left up
                         case 6:
+                            if (from_file == 7){
+                                break;
+                            }
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file + 1], "W", 1) == 0){
+                                printk("case 6\n");
+                                white_board[from_rank - 1][from_file + 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file + 1], "*", 1) == 0){
+                                printk("case 6\n");
+                                white_board[from_rank - 1][from_file + 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // right    
                         case 7:
+                            if (from_file == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank][from_file + 1], "W", 1) == 0){
+                                printk("case 7\n");
+                                white_board[from_rank][from_file + 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank][from_file + 1], "*", 1) == 0){
+                                printk("case 7\n");
+                                white_board[from_rank][from_file + 1] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // down
                         case 8:
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file], "W", 1) == 0){
+                                printk("case 8\n");
+                                white_board[from_rank + 1][from_file] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file], "*", 1) == 0){
+                                printk("case 8\n");
+                                white_board[from_rank + 1][from_file] = "BK";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
@@ -206,73 +290,157 @@ static void cpu_move(void){
                     switch (option) {
                         // diagonal up left
                         case 1:
+                            if (from_file == 0){
+                                break;
+                            }
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "W", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank - 1][from_file - 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "*", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank - 1][from_file - 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // left
                         case 2:
+                            if (from_file == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank][from_file - 1], "W", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank][from_file - 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank][from_file - 1], "*", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank][from_file - 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal down left
                         case 3:
+                            if (from_file == 0){
+                                break;
+                            }
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "W", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank + 1][from_file - 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "*", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank + 1][from_file - 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // up
                         case 4:
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file], "W", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank - 1][from_file] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file], "*", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank - 1][from_file] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // down right
                         case 5:
+                            if (from_file == 7){
+                                break;
+                            }
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "W", 1) == 0){
+                                printk("case 5\n");
+                                white_board[from_rank + 1][from_file + 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "*", 1) == 0){
+                                printk("case 5\n");
+                                white_board[from_rank + 1][from_file + 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal left up
                         case 6:
+                            if (from_file == 7){
+                                break;
+                            }
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file + 1], "W", 1) == 0){
+                                printk("case 6\n");
+                                white_board[from_rank - 1][from_file + 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file + 1], "*", 1) == 0){
+                                printk("case 6\n");
+                                white_board[from_rank - 1][from_file + 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // right    
                         case 7:
+                            if (from_file == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank][from_file + 1], "W", 1) == 0){
+                                printk("case 7\n");
+                                white_board[from_rank][from_file + 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank][from_file + 1], "*", 1) == 0){
+                                printk("case 7\n");
+                                white_board[from_rank][from_file + 1] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // down
                         case 8:
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file], "W", 1) == 0){
+                                printk("case 8\n");
+                                white_board[from_rank + 1][from_file] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file], "*", 1) == 0){
+                                printk("case 8\n");
+                                white_board[from_rank + 1][from_file] = "BQ";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
@@ -288,37 +456,73 @@ static void cpu_move(void){
                     switch (option) {
                         // left
                         case 1:
+                            if (from_file == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank][from_file - 1], "W", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank][from_file - 1] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank][from_file - 1], "*", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank][from_file - 1] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // up
                         case 2:
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file], "W", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank - 1][from_file] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file], "*", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank - 1][from_file] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // down
                         case 3:
-                            if (strncmp(white_board[from_rank + 1][from_file - 1], "W", 1) == 0){
+                            if(from_rank == 7){
+                                break;
+                            }
+                            if (strncmp(white_board[from_rank + 1][from_file], "W", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank + 1][from_file] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "*", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank + 1][from_file - 1] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // right    
                         case 4:
+                            if (from_file == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank][from_file + 1], "W", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank][from_file + 1] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank][from_file + 1], "*", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank][from_file + 1] = "BR";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
@@ -332,37 +536,85 @@ static void cpu_move(void){
                     switch (option) {
                         // diagonal up left
                         case 1:
+                        if (from_file == 0){
+                                break;
+                            }
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "W", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank - 1][from_file - 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "*", 1) == 0){
+                                printk("case 1\n");
+                                white_board[from_rank - 1][from_file - 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal down left
                         case 2:
+                            if (from_file == 0){
+                                break;
+                            }
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "W", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank + 1][from_file - 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "*", 1) == 0){
+                                printk("case 2\n");
+                                white_board[from_rank + 1][from_file - 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal up right
                         case 3:
+                            if (from_file == 7){
+                                break;
+                            }
+                            if(from_rank == 0){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank - 1][from_file + 1], "W", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank - 1][from_file + 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file + 1], "*", 1) == 0){
+                                printk("case 3\n");
+                                white_board[from_rank - 1][from_file + 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
                         // diagonal down right
                         case 4:
+                            if (from_file == 7){
+                                break;
+                            }
+                            if(from_rank == 7){
+                                break;
+                            }
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "W", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank + 1][from_file + 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "*", 1) == 0){
+                                printk("case 4\n");
+                                white_board[from_rank + 1][from_file + 1] = "BB";
+                                white_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             break;
