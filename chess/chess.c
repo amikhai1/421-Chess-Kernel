@@ -865,11 +865,8 @@ static void cpu_move(void){
                     }
 
                 }
-
-                if (found_move == 0){
-                    found_pawn = 0;
-                    break;
-                }
+                printk("FLAGS: %d %d\n", found_move, found_pawn);
+                found_pawn = 0;
             }
             
         }
