@@ -25,22 +25,31 @@ Game State Management: I used Boolean flags to manage the state of my game. They
 
 Move Validation
 
-General Approach:  I check for piece move legality based on whichever piece is chosen. This way I can check for each of the specific paths depending on which piece it is. I have conditionals set up where you can only move to either an empty space or capture. This makes sure you don’t capture your own pieces.
+General Approach:  I check for piece move legality based on whichever piece is chosen. This way I can check for each of the specific paths depending on which piece it is. 
+I have conditionals set up where you can only move to either an empty space or capture. This makes sure you don’t capture your own pieces.
 Collision Detection: I have a conditional statement that makes sure the piece only moves if there is the space for it to me so either an empty space or an opponent’s piece.
-Special Cases: Pawn promotion is handled using a conditional statement for the CPU. If the pawn reaches the end, it gets promoted to a better piece. For the user, the user is who decides on the promotion through its command. Based on their command, the promotion is completed. For Check, these are detected using a separate function that analyzes potential threats to the king from all the enemy pieces by making the king simulate all the various potential attacks.
+Special Cases: Pawn promotion is handled using a conditional statement for the CPU. If the pawn reaches the end, it gets promoted to a better piece. For the user, 
+the user is who decides on the promotion through its command. Based on their command, the promotion is completed. For Check, these are detected using a separate function that 
+analyzes potential threats to the king from all the enemy pieces by making the king simulate all the various potential attacks.
 
 Check and Checkmate Detection
 
 My Check is partially finished however I wasn't able to completely debug it and it currentl hinders the run of my chess game, so I 
 commented it out. It is still in my chess.c file, it simply never gets called since it isn't fully functional yet.
 
-Check Detection: An iterative process that makes the king pretend to be each of the pieces and check if there’s anyone attacking it by simulating each of the piece’s attacks. For example, if the king pretends to be a Knight and it goes in the L shape and happens to land on a knight, that means that the king is under attack from that Knight. This way you only have to know the location of a singular piece rather than checking all 15 potential pieces and their attacks.
-Checkmate Detection: Since Mate is an optional feature in this project, the only way to end the game and still following the rules of chess is to have the user resign.
+Check Detection: An iterative process that makes the king pretend to be each of the pieces and check if there’s anyone 
+attacking it by simulating each of the piece’s attacks. For example, if the king pretends to be a Knight and it goes in 
+the L shape and happens to land on a knight, that means that the king is under attack from that Knight. This way you only 
+have to know the location of a singular piece rather than checking all 15 potential pieces and their attacks.
+
+Checkmate Detection: Since Mate is an optional feature in this project, the only way to end the game and still following 
+the rules of chess is to have the user resign.
 
 CPU Move Determination
 
 Strategy Implementation: My CPU is purposefully extremely unskilled. It matches the levels of a beginner chess player. It chooses random pieces based on whether there is a valid legal move. It may not be the
 smartest move but it is always legal.
+
 Difficulty Levels: Different levels of difficulty do not impact any of the CPU’s decision making since it is completely random.
 
 Extra Credit Implementations
@@ -53,11 +62,12 @@ Design Rationale
 Decision Justifications: In order to hold my chess board I used a 2d array as it was simple and allowed for easy indexing. Additionally it made printing
 the state of the board significantly easier. For a lot of important information such as flags in regard to the state of the game that managed what and when went on, were
 stored as global variables. Having the pieces be strings made it easy to work, search, and modify the chess board.
+
 Complexity Considerations: Chess is an extremely complex game with practically infinite combinations. This program is an extremely basic version
 of chess, used to focus on learning to build a kernel module and working in that space. Some issues dealt with were figuring out how to use a kernel module. Planning and designing
 the chess game. Having to account for the hundreds of possibilities a move can present. And lastly, trying to maintain the flow of the game. 
 
-Additionally, I would like to note I had plenty of technical difficulties with my VM. I reached out to Sanaa based on the recommendation of a TA but havent heard back from her.
+Additionally, I would like to note I had plenty of technical difficulties with my VM. I reached out to Sanaa based on the recommendation of a TA but havent heard back from her, unfortunately.
 The technical difficulties are why my commits look a little weird on github. I had to use a snapshot and start over just a few days ago when I started the project originally much earlier. Basically,
 some of my commits are no longer visible due to me having to restart project3, however, it shouldn't be a problem because I still have 4 commits.
  
