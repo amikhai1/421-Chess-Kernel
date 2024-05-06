@@ -78,7 +78,11 @@ static void cpu_move(void);
 static int user_move(char * move_comm);
 
 static int user_move(char * move_comm){
-    printk("USER'S MOVE\n");
+    int rank, file, rank2, file2;
+    int i = 0;
+    int rank_diff, file_diff;
+    int rank_step, file_step;
+
     // get rid of newline chararcter
     move_comm[strcspn(move_comm, "\n")] = '\0';
 
@@ -99,7 +103,7 @@ static int user_move(char * move_comm){
     } 
 
     // check rank: is it is between a and h
-    if (move_comm[2] < 'a' || move_comm[2] > 'z' || move_comm[5] < 'a' || move_comm[5] > 'z'){
+    if (move_comm[2] < 'a' || move_comm[2] > 'h' || move_comm[5] < 'a' || move_comm[5] > 'h'){
         strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
         printk("rank is not within range\n");
         return -EINVAL;
@@ -113,12 +117,12 @@ static int user_move(char * move_comm){
     }
 
     // checks promotions and captures
-    if ((strlen(move_comm) == 10) && ((move_comm[7] != 'x') || (move_comm[7] != 'y'))){
+    if ((strlen(move_comm) == 10) && ((move_comm[7] != 'x') && (move_comm[7] != 'y'))){
         strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
         printk("wrong format either x or y\n");
         return -EINVAL;
 
-    } else if ((strlen(move_comm) == 13) && ((move_comm[7] != 'x') && (move_comm[10] != 'y'))){
+    } else if ((strlen(move_comm) == 13) && ((move_comm[7] != 'x') || (move_comm[10] != 'y'))){
         strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
         printk("wrong format either x or y or wrong order\n");
         return -EINVAL;
@@ -127,19 +131,872 @@ static int user_move(char * move_comm){
     // ACTUAL GAMEPLAY
     // white board user is white
     if(chosen_color == 1){  
+        printk("user chose white\n");
         if (move_comm[0] != 'W'){
-            strncpy(resp_buff, "UNKCMD\n", sizeof(resp_buff) - 1);
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
             printk("You cannot use opponent's pieces\n");
             return -EINVAL;
         }
+
+        // checks that its a valid piece that will be moved
+        if ((move_comm[1] != 'B') && (move_comm[1] != 'R') && (move_comm[1] != 'Q') && (move_comm[1] != 'N') && (move_comm[1] != 'P') && (move_comm[1] != 'K')){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("Invalid piece\n");
+            return -EINVAL;
+        }
+
+        // checks that captures the right color
+        if ((strlen(move_comm) == 10) && (move_comm[7] == 'x') && (move_comm[8] != 'B')){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("cant capture\n");
+            return -EINVAL;
+
+        // checks that promotes to right color
+        } else if ((strlen(move_comm) == 10) && (move_comm[7] == 'y') && (move_comm[8] != 'W')){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("cant promote\n");
+            return -EINVAL;
+
+        // checks that promote and capture is right color
+        } else if ((strlen(move_comm) == 13) && ((move_comm[8] != 'B') || (move_comm[11] != 'W'))){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("wrong format wrong color\n");
+            return -EINVAL;
+        }
+
+        // checks that capture captures valid pieces
+        if ((strlen(move_comm) == 10) && (move_comm[7] == 'x')){
+            if ((move_comm[9] != 'B') && (move_comm[9] != 'R') && (move_comm[9] != 'Q') && (move_comm[9] != 'N') && (move_comm[9] != 'P') && (move_comm[9] != 'K')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant capture\n");
+                return -EINVAL;
+            }
+        // checks that promote promotes to valid pieces
+        } else if ((strlen(move_comm) == 10) && (move_comm[7] == 'y')) {
+            if (move_comm[1] != 'P'){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote because not a pawn\n");
+                return -EINVAL;
+            }
+            if ((move_comm[9] != 'B') && (move_comm[9] != 'R') && (move_comm[9] != 'Q') && (move_comm[9] != 'N')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote\n");
+                return -EINVAL;
+            }
+        // checks that promote and capture are valid pieces   
+        } else if (strlen(move_comm) == 13){
+            if (move_comm[1] != 'P'){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote because not a pawn\n");
+                return -EINVAL;
+            }
+            if ((move_comm[9] != 'B') && (move_comm[9] != 'R') && (move_comm[9] != 'Q') && (move_comm[9] != 'N') && (move_comm[9] != 'P') && (move_comm[9] != 'K')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant capture\n");
+                return -EINVAL;
+            }
+            if ((move_comm[12] != 'B') && (move_comm[12] != 'R') && (move_comm[12] != 'Q') && (move_comm[12] != 'N')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote\n");
+                return -EINVAL;
+            }
+        }
+
+        // NOW MOVING CHESS PIECES AND CHECKING VALIDITY OF MOVES
+        // PAWN
+        if (move_comm[1] == 'P'){
+            printk("PAWN\n");
+            // forward 2 spaces for first move
+            if ((strlen(move_comm) == 7) && (move_comm[3] == '2') && (move_comm[6] == '4') && (move_comm[2] == move_comm[5])){
+                rank = 6;
+                file = move_comm[2] - 97;
+                // check that piece is there
+                if (strcmp(white_board[rank][file], "WP") != 0){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                }
+                
+                // check that there are no obstructions
+                if ((strcmp(white_board[rank - 1][file], "**") == 0) && (strcmp(white_board[rank - 2][file], "**") == 0)){
+                    white_board[rank - 2][file] = "WP";
+                    white_board[rank][file] = "**";
+                } 
+            }
+            // forward 1 spot
+            if ((move_comm[2] == move_comm[5]) && ((move_comm[6] - move_comm[3]) == 1)){
+                rank = (move_comm[3] - 48 - 8) * -1;
+                file = move_comm[2] - 97;
+
+                if (strlen(move_comm) == 13){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("wrong length\n");
+                    return -EINVAL;
+                }
+
+                // check that piece is there
+                if (strcmp(white_board[rank][file], "WP") != 0){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                }
+                
+                // check that there are no obstructions   
+                if((rank == 1) && (strlen(move_comm) == 10) && (strcmp(white_board[rank - 1][file], "**") == 0)){
+                    white_board[rank - 1][file] = "W" + move_comm[9];
+                    white_board[rank][file] = "**";
+                } else if ((rank != 1) && (strcmp(white_board[rank - 1][file], "**") == 0)){
+                    white_board[rank - 1][file] = "WP";
+                    white_board[rank][file] = "**";
+                } else {
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                } 
+            }
+            // attack
+            if ((((move_comm[2] - move_comm[5]) == -1) || ((move_comm[2] - move_comm[5]) == 1)) && ((move_comm[6] - move_comm[3]) == 1)){
+                rank = (move_comm[3] - 48 - 8) * -1;
+                file = move_comm[2] - 97;
+                if (strlen(move_comm) == 7){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("wrong length\n");
+                    return -EINVAL;
+                }
+
+                // check that piece is there
+                if (strcmp(white_board[rank][file], "WP") != 0){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                }
+
+                // check if piece to be captured is there
+                rank = (move_comm[6] - 48 - 8) * -1;
+                file = move_comm[5] - 97;
+                if (white_board[rank][file][1] != move_comm[9]){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("opponent piece isn't there \n");
+                    return -EINVAL;
+                } else {
+                    if(rank == 0){
+                        if (strlen(move_comm) == 13){
+                            if (move_comm[12] == 'B'){
+                                white_board[rank][file] = "WB";
+                            } else if (move_comm[12] == 'Q'){
+                                white_board[rank][file] = "WQ";
+                            } else if (move_comm[12] == 'R'){
+                                white_board[rank][file] = "WR";
+                            } else if (move_comm[12] == 'N'){
+                                white_board[rank][file] = "WN";
+                            } else {
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("not long enough\n");
+                                return -EINVAL;
+                            }              
+                        } else {
+                            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                            printk("not long enough\n");
+                            return -EINVAL;
+                        }
+                    } else{
+                         white_board[rank][file] = "WP";
+                    }
+                    rank = (move_comm[3] - 48 - 8) * -1;
+                    file = move_comm[2] - 97;
+                    white_board[rank][file] = "**";
+                }
+            }
+        }
+        // ROOK
+        else if (move_comm[1] == 'R'){
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            if (strcmp(white_board[rank][file], "WR") != 0){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            if (((rank == rank2) && (file != file2)) || ((rank != rank2) && (file == file2))){
+                if (rank == rank2){
+                    if (file < file2){
+                        for (i = file; i <= file2; i++){
+                            if (strcmp(white_board[rank][i], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    } else {
+                        for (i = file2; i <= file; i++){
+                            if (strcmp(white_board[rank][i], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    }
+                } else {
+                     if (rank < rank2){
+                        for (i = rank; i <= rank2; i++){
+                            printk("%d", i);
+                            if (strcmp(white_board[i][file], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    } else {
+                        for (i = rank2; i <= rank; i++){
+                            printk("%d", i);
+                            if (strcmp(white_board[i][file], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    }
+                }
+                white_board[rank2][file2] = "WR";
+                white_board[rank][file] = "**";
+            } else {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal rook move\n");
+                return -EINVAL;
+            }
+        }
+        // BISHOP
+        else if (move_comm[1] == 'B'){
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white bishop
+            if (strcmp(white_board[rank][file], "WB") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check if the move is diagonal (same difference between rank and file in both squares)
+            rank_diff = abs(rank - rank2);
+            file_diff = abs(file - file2);
+            if (rank_diff != file_diff) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal bishop move\n");
+                return -EINVAL;
+            }
+
+            // Check if the path between squares is clear (diagonally)
+            rank_step = (rank < rank2) ? 1 : -1;
+            file_step = (file < file2) ? 1 : -1;
+            for (i = 1; i <= rank_diff; i++) {
+                int check_rank = rank + rank_step * i;
+                int check_file = file + file_step * i;
+                if ((strcmp(white_board[check_rank][check_file], "**") != 0) && (white_board[check_rank][check_file][0] == 'W')) {
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("illegal bishop move\n");
+                    return -EINVAL;
+                }
+            }
+
+            // Move the bishop and update the board
+            white_board[rank2][file2] = "WB";
+            white_board[rank][file] = "**";
+        }
+        // KNIGHT
+        else if (move_comm[1] == 'N') {
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white knight
+            if (strcmp(white_board[rank][file], "WN") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check for valid knight movement (two squares in one direction and one square perpendicular)
+            rank_diff = abs(rank - rank2);
+            file_diff = abs(file - file2);
+            if (!((rank_diff == 2 && file_diff == 1) || (rank_diff == 1 && file_diff == 2))) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal knight move\n");
+                return -EINVAL;
+            }
+
+            // Knight can jump over pieces, so no need to check path
+
+            // Check if the ending square is occupied by a black piece (capture allowed)
+            if (white_board[rank2][file2][0] == 'B') {
+                // Capture allowed, move the knight and update the board
+                white_board[rank2][file2] = "WN";
+                white_board[rank][file] = "**";
+            } else if (white_board[rank2][file2][0] == 'W') {
+                // Trying to capture own piece, illegal move
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal knight move - capturing own piece\n");
+                return -EINVAL;
+            } else {
+                // Move allowed (landing on empty square)
+                white_board[rank2][file2] = "WN";
+                white_board[rank][file] = "**";
+            }
+        }
+        // QUEEN
+        else if (move_comm[1] == 'Q') {
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white queen
+            if (strcmp(white_board[rank][file], "WQ") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check for valid rook or bishop movement
+            if (!((rank == rank2 && file != file2) || (rank != rank2 && file == file2)) &&
+                !(abs(rank - rank2) == abs(file - file2))) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal queen move\n");
+                return -EINVAL;
+            }
+
+            if (rank == rank2) {
+                file_step = (file < file2) ? 1 : -1;
+                for (i = 1; i < abs(file - file2); i++) { 
+                int check_rank = rank; 
+                int check_file = file + file_step * i;
+                // Check if the square is occupied and not empty or by the same color piece
+                if (strcmp(white_board[check_rank][check_file], "**") != 0 && white_board[check_rank][check_file][0] != 'W') {
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("illegal queen move - piece in the way\n");
+                    return -EINVAL;
+                }
+                }
+            } else if (abs(rank - rank2) == abs(file - file2)) {
+                rank_step = (rank < rank2) ? 1 : -1;
+                file_step = (file < file2) ? 1 : -1;
+                for (i = 1; i < abs(rank - rank2); i++) {
+                    int check_rank = rank + rank_step * i;
+                    int check_file = file + file_step * i;
+                    if (strcmp(white_board[check_rank][check_file], "**") != 0 && white_board[check_rank][check_file][0] != 'W') {
+                        strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                        printk("Illegal queen move - piece in the way\n");
+                        return -EINVAL;
+                    }
+                }
+            } else {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal queen move\n");
+                return -EINVAL;
+            }
+
+            // Check if the ending square is occupied (capture allowed)
+            if (white_board[rank2][file2][0] == 'B') {
+                // Capture allowed, move the queen and update the board
+                white_board[rank2][file2] = "WQ";
+                white_board[rank][file] = "**";
+            } else if (white_board[rank2][file2][0] == 'W') {
+                // Trying to capture own piece, illegal move
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal queen move - capturing own piece\n");
+                return -EINVAL;
+            } else {
+                // Move allowed (landing on empty square)
+                white_board[rank2][file2] = "WQ";
+                white_board[rank][file] = "**";
+            }
+        }
+        // KING
+        else if (move_comm[1] == 'K') {
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white king
+            if (strcmp(white_board[rank][file], "WK") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check for valid king movement (one square in any direction)
+            if (abs(rank - rank2) > 1 || abs(file - file2) > 1) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal king move\n");
+                return -EINVAL;
+            }
+
+            // Check if the destination square is within the board boundaries
+            if (rank2 >= 0 && rank2 < 8 && file2 >= 0 && file2 < 8) {
+                // Check if the ending square is occupied by a black piece (capture allowed)
+                if (white_board[rank2][file2][0] == 'B') {
+                    // Capture allowed, move the king and update the board
+                    white_board[rank2][file2] = "WK";
+                    white_board[rank][file] = "**";
+                } else if (white_board[rank2][file2][0] == 'W') {
+                    // Trying to capture own piece, illegal move
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("illegal king move - capturing own piece\n");
+                    return -EINVAL;
+                } else {
+                    // Move allowed (landing on empty square)
+                    white_board[rank2][file2] = "WK";
+                    white_board[rank][file] = "**";
+                }
+            } else {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("king move outside board\n");
+                return -EINVAL;
+            }
+        }
+
+
         
     // black board user is black    
     }else if(chosen_color == 0){
+        printk("user chose black\n");
         if (move_comm[0] != 'B'){
-            strncpy(resp_buff, "UNKCMD\n", sizeof(resp_buff) - 1);
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
             printk("You cannot use opponent's pieces\n");
             return -EINVAL;
 
+        }
+    
+        // checks that its a valid piece that will be moved
+        if ((move_comm[1] != 'B') && (move_comm[1] != 'R') && (move_comm[1] != 'Q') && (move_comm[1] != 'N') && (move_comm[1] != 'P') && (move_comm[1] != 'K')){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("Invalid piece\n");
+            return -EINVAL;
+        }
+
+        // checks that captures the right color
+        if ((strlen(move_comm) == 10) && (move_comm[7] == 'x') && (move_comm[8] != 'W')){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("cant capture\n");
+            return -EINVAL;
+
+        // checks that promotes to right color
+        } else if ((strlen(move_comm) == 10) && (move_comm[7] == 'y') && (move_comm[8] != 'B')){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("cant promote\n");
+            return -EINVAL;
+
+        // checks that promote and capture is right color
+        } else if ((strlen(move_comm) == 13) && ((move_comm[8] != 'W') || (move_comm[11] != 'B'))){
+            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+            printk("wrong format wrong color\n");
+            return -EINVAL;
+        }
+
+        
+        // checks that capture captures valid pieces
+        if ((strlen(move_comm) == 10) && (move_comm[7] == 'x')){
+            if ((move_comm[9] != 'B') && (move_comm[9] != 'R') && (move_comm[9] != 'Q') && (move_comm[9] != 'N') && (move_comm[9] != 'P') && (move_comm[9] != 'K')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant capture\n");
+                return -EINVAL;
+            }
+        // checks that promote promotes to valid pieces
+        } else if ((strlen(move_comm) == 10) && (move_comm[7] == 'y')) {
+            printk("or here\n");
+            if (move_comm[1] != 'P'){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote because not a pawn\n");
+                return -EINVAL;
+            }
+            if ((move_comm[9] != 'B') && (move_comm[9] != 'R') && (move_comm[9] != 'Q') && (move_comm[9] != 'N')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote\n");
+                return -EINVAL;
+            }
+        // checks that promote and capture are valid pieces   
+        } else if (strlen(move_comm) == 13){
+            printk("here\n");
+            if (move_comm[1] != 'P'){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote because not a pawn\n");
+                return -EINVAL;
+            }
+            if ((move_comm[9] != 'B') && (move_comm[9] != 'R') && (move_comm[9] != 'Q') && (move_comm[9] != 'N') && (move_comm[9] != 'P') && (move_comm[9] != 'K')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant capture\n");
+                return -EINVAL;
+            }
+            if ((move_comm[12] != 'B') && (move_comm[12] != 'R') && (move_comm[12] != 'Q') && (move_comm[12] != 'N')){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("cant promote\n");
+                return -EINVAL;
+            }
+        }
+
+        if (move_comm[1] == 'P'){
+            printk("PAWN\n");
+            // forward 2 spaces for first move
+            if ((strlen(move_comm) == 7) && (move_comm[3] == '2') && (move_comm[6] == '4') && (move_comm[2] == move_comm[5])){
+                rank = 6;
+                file = move_comm[2] - 97;
+                // check that piece is there
+                if (strcmp(black_board[rank][file], "BP") != 0){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                }
+                
+                // check that there are no obstructions
+                if ((strcmp(black_board[rank - 1][file], "**") == 0) && (strcmp(black_board[rank - 2][file], "**") == 0)){
+                    black_board[rank - 2][file] = "BP";
+                    black_board[rank][file] = "**";
+                } 
+            }
+            // forward 1 spot
+            if ((move_comm[2] == move_comm[5]) && ((move_comm[6] - move_comm[3]) == 1)){
+                rank = (move_comm[3] - 48 - 8) * -1;
+                file = move_comm[2] - 97;
+
+                if (strlen(move_comm) == 13){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("wrong length\n");
+                    return -EINVAL;
+                }
+
+                // check that piece is there
+                if (strcmp(black_board[rank][file], "BP") != 0){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                }
+                
+                // check that there are no obstructions   
+                if((rank == 1) && (strlen(move_comm) == 10) && (strcmp(black_board[rank - 1][file], "**") == 0)){
+                    black_board[rank - 1][file] = "B" + move_comm[9];
+                    black_board[rank][file] = "**";
+                } else if ((rank != 1) && (strcmp(black_board[rank - 1][file], "**") == 0)){
+                    black_board[rank - 1][file] = "BP";
+                    black_board[rank][file] = "**";
+                } else {
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                } 
+            }
+            // attack
+            if ((((move_comm[2] - move_comm[5]) == -1) || ((move_comm[2] - move_comm[5]) == 1)) && ((move_comm[6] - move_comm[3]) == 1)){
+                rank = (move_comm[3] - 48 - 8) * -1;
+                file = move_comm[2] - 97;
+                if (strlen(move_comm) == 7){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("wrong length\n");
+                    return -EINVAL;
+                }
+
+                // check that piece is there
+                if (strcmp(black_board[rank][file], "BP") != 0){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("piece isn't there\n");
+                    return -EINVAL;
+                }
+
+                // check if piece to be captured is there
+                rank = (move_comm[6] - 48 - 8) * -1;
+                file = move_comm[5] - 97;
+                if (black_board[rank][file][1] != move_comm[9]){
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("opponent piece isn't there \n");
+                    return -EINVAL;
+                } else {
+                    if(rank == 0){
+                        if (strlen(move_comm) == 13){
+                            if (move_comm[12] == 'B'){
+                                black_board[rank][file] = "BB";
+                            } else if (move_comm[12] == 'Q'){
+                                black_board[rank][file] = "BQ";
+                            } else if (move_comm[12] == 'R'){
+                                black_board[rank][file] = "BR";
+                            } else if (move_comm[12] == 'N'){
+                                black_board[rank][file] = "BN";
+                            } else {
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("not long enough\n");
+                                return -EINVAL;
+                            }              
+                        } else {
+                            strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                            printk("not long enough\n");
+                            return -EINVAL;
+                        }
+                    } else{
+                         black_board[rank][file] = "BP";
+                    }
+                    rank = (move_comm[3] - 48 - 8) * -1;
+                    file = move_comm[2] - 97;
+                    black_board[rank][file] = "**";
+                }
+            }
+        }
+        // ROOK
+        else if (move_comm[1] == 'R'){
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            if (strcmp(black_board[rank][file], "BR") != 0){
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            if (((rank == rank2) && (file != file2)) || ((rank != rank2) && (file == file2))){
+                if (rank == rank2){
+                    if (file < file2){
+                        for (i = file; i <= file2; i++){
+                            if (strcmp(black_board[rank][i], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    } else {
+                        for (i = file2; i <= file; i++){
+                            if (strcmp(black_board[rank][i], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    }
+                } else {
+                     if (rank < rank2){
+                        for (i = rank; i <= rank2; i++){
+                            if (strcmp(black_board[i][file], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    } else {
+                        for (i = rank2; i <= rank; i++){
+                            if (strcmp(black_board[i][file], "**") != 0){
+                                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                                printk("illegal rook move\n");
+                                return -EINVAL;
+                            }
+                        }
+                    }
+                }
+                black_board[rank2][file2] = "WR";
+                black_board[rank][file] = "**";
+            } else {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal rook move\n");
+                return -EINVAL;
+            }
+        }
+        // BISHOP
+        else if (move_comm[1] == 'B'){
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white bishop
+            if (strcmp(black_board[rank][file], "BB") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check if the move is diagonal (same difference between rank and file in both squares)
+            rank_diff = abs(rank - rank2);
+            file_diff = abs(file - file2);
+            if (rank_diff != file_diff) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal bishop move\n");
+                return -EINVAL;
+            }
+
+            // Check if the path between squares is clear (diagonally)
+            rank_step = (rank < rank2) ? 1 : -1;
+            file_step = (file < file2) ? 1 : -1;
+            for (i = 1; i <= rank_diff; i++) {
+                int check_rank = rank + rank_step * i;
+                int check_file = file + file_step * i;
+                if ((strcmp(black_board[check_rank][check_file], "**") != 0) && (black_board[check_rank][check_file][0] == 'B')) {
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("illegal bishop move\n");
+                    return -EINVAL;
+                }
+            }
+
+            // Move the bishop and update the board
+            black_board[rank2][file2] = "BB";
+            black_board[rank][file] = "**";
+        }
+        // KNIGHT
+        else if (move_comm[1] == 'N') {
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white knight
+            if (strcmp(black_board[rank][file], "BN") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check for valid knight movement (two squares in one direction and one square perpendicular)
+            rank_diff = abs(rank - rank2);
+            file_diff = abs(file - file2);
+            if (!((rank_diff == 2 && file_diff == 1) || (rank_diff == 1 && file_diff == 2))) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal knight move\n");
+                return -EINVAL;
+            }
+
+            // Knight can jump over pieces, so no need to check path
+
+            // Check if the ending square is occupied by a black piece (capture allowed)
+            if (black_board[rank2][file2][0] == 'W') {
+                // Capture allowed, move the knight and update the board
+                black_board[rank2][file2] = "BN";
+                black_board[rank][file] = "**";
+            } else if (black_board[rank2][file2][0] == 'B') {
+                // Trying to capture own piece, illegal move
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal knight move - capturing own piece\n");
+                return -EINVAL;
+            } else {
+                // Move allowed (landing on empty square)
+                black_board[rank2][file2] = "BN";
+                black_board[rank][file] = "**";
+            }
+        }
+        // QUEEN
+        else if (move_comm[1] == 'Q') {
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white queen
+            if (strcmp(black_board[rank][file], "BQ") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check for valid rook or bishop movement
+            if (!((rank == rank2 && file != file2) || (rank != rank2 && file == file2)) &&
+                !(abs(rank - rank2) == abs(file - file2))) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal queen move\n");
+                return -EINVAL;
+            }
+
+            if (rank == rank2) {
+                file_step = (file < file2) ? 1 : -1;
+                for (i = 1; i < abs(file - file2); i++) { 
+                int check_rank = rank; 
+                int check_file = file + file_step * i;
+                // Check if the square is occupied and not empty or by the same color piece
+                if (strcmp(black_board[check_rank][check_file], "**") != 0 && black_board[check_rank][check_file][0] != 'B') {
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("illegal queen move - piece in the way\n");
+                    return -EINVAL;
+                }
+                }
+            } else if (abs(rank - rank2) == abs(file - file2)) {
+                rank_step = (rank < rank2) ? 1 : -1;
+                file_step = (file < file2) ? 1 : -1;
+                for (i = 1; i < abs(rank - rank2); i++) {
+                    int check_rank = rank + rank_step * i;
+                    int check_file = file + file_step * i;
+                    if (strcmp(black_board[check_rank][check_file], "**") != 0 && black_board[check_rank][check_file][0] != 'B') {
+                        strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                        printk("Illegal queen move - piece in the way\n");
+                        return -EINVAL;
+                    }
+                }
+            } else {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal queen move\n");
+                return -EINVAL;
+            }
+
+            // Check if the ending square is occupied (capture allowed)
+            if (black_board[rank2][file2][0] == 'W') {
+                // Capture allowed, move the queen and update the board
+                black_board[rank2][file2] = "BQ";
+                black_board[rank][file] = "**";
+            } else if (black_board[rank2][file2][0] == 'B') {
+                // Trying to capture own piece, illegal move
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal queen move - capturing own piece\n");
+                return -EINVAL;
+            } else {
+                // Move allowed (landing on empty square)
+                black_board[rank2][file2] = "BQ";
+                black_board[rank][file] = "**";
+            }
+        }
+        // KING
+        else if (move_comm[1] == 'K') {
+            rank = (move_comm[3] - 48 - 8) * -1;
+            file = move_comm[2] - 97;
+            rank2 = (move_comm[6] - 48 - 8) * -1;
+            file2 = move_comm[5] - 97;
+
+            // Check if the piece on the starting square is a white king
+            if (strcmp(black_board[rank][file], "BK") != 0) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("piece isn't there\n");
+                return -EINVAL;
+            }
+
+            // Check for valid king movement (one square in any direction)
+            if (abs(rank - rank2) > 1 || abs(file - file2) > 1) {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("illegal king move\n");
+                return -EINVAL;
+            }
+
+            // Check if the destination square is within the board boundaries
+            if (rank2 >= 0 && rank2 < 8 && file2 >= 0 && file2 < 8) {
+                // Check if the ending square is occupied by a black piece (capture allowed)
+                if (black_board[rank2][file2][0] == 'W') {
+                    // Capture allowed, move the king and update the board
+                    black_board[rank2][file2] = "BK";
+                    black_board[rank][file] = "**";
+                } else if (black_board[rank2][file2][0] == 'B') {
+                    // Trying to capture own piece, illegal move
+                    strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                    printk("illegal king move - capturing own piece\n");
+                    return -EINVAL;
+                } else {
+                    // Move allowed (landing on empty square)
+                    black_board[rank2][file2] = "BK";
+                    black_board[rank][file] = "**";
+                }
+            } else {
+                strncpy(resp_buff, "ILLMOVE\n", sizeof(resp_buff) - 1);
+                printk("king move outside board\n");
+                return -EINVAL;
+            }
         }
 
     }
@@ -693,15 +1550,12 @@ static void cpu_move(void){
                             if(from_rank <= 1){
                                 break;
                             }
-                            printk("case 1\n");
                             if (strncmp(black_board[from_rank - 2][from_file - 1], "B", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank - 2][from_file - 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank - 2][from_file - 1], "*", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank - 2][from_file - 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -715,15 +1569,12 @@ static void cpu_move(void){
                             if(from_rank <= 1){
                                 break;
                             }
-                            printk("case 2\n");
                             if (strncmp(black_board[from_rank - 2][from_file + 1], "B", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank - 2][from_file + 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank - 2][from_file + 1], "*", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank - 2][from_file + 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -737,15 +1588,12 @@ static void cpu_move(void){
                             if(from_rank == 0){
                                 break;
                             }
-                            printk("case 3\n");
                             if (strncmp(black_board[from_rank - 1][from_file - 2], "B", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank - 1][from_file - 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file - 2], "*", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank - 1][from_file - 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -759,15 +1607,12 @@ static void cpu_move(void){
                             if(from_rank == 7){
                                 break;
                             }
-                            printk("case 4\n");
                             if (strncmp(black_board[from_rank + 1][from_file - 2], "B", 1) == 0){
-                                printk("case 4\n");
                                 black_board[from_rank + 1][from_file - 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file - 2], "*", 1) == 0){
-                                printk("case 4\n");
                                 black_board[from_rank + 1][from_file - 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -781,15 +1626,12 @@ static void cpu_move(void){
                             if(from_rank >= 6){
                                 break;
                             }
-                            printk("case 5\n");
                             if (strncmp(black_board[from_rank + 2][from_file - 1], "B", 1) == 0){
-                                printk("case 5\n");
                                 black_board[from_rank + 2][from_file - 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank + 2][from_file - 1], "*", 1) == 0){
-                                printk("case 5\n");
                                 black_board[from_rank + 2][from_file - 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -803,15 +1645,12 @@ static void cpu_move(void){
                             if(from_rank >= 6){
                                 break;
                             }
-                            printk("case 6\n");
                             if (strncmp(black_board[from_rank + 2][from_file + 1], "B", 1) == 0){
-                                printk("case 6\n");
                                 black_board[from_rank + 2][from_file + 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank + 2][from_file + 1], "*", 1) == 0){
-                                printk("case 6\n");
                                 black_board[from_rank + 2][from_file + 1] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -825,15 +1664,12 @@ static void cpu_move(void){
                             if(from_rank == 7){
                                 break;
                             }
-                            printk("case 7\n");
                             if (strncmp(black_board[from_rank + 1][from_file + 2], "B", 1) == 0){
-                                printk("case 7\n");
                                 black_board[from_rank + 1][from_file + 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file + 2], "*", 1) == 0){
-                                printk("case 7\n");
                                 black_board[from_rank + 1][from_file + 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -847,15 +1683,12 @@ static void cpu_move(void){
                             if(from_rank == 0){
                                 break;
                             }
-                            printk("case 8\n");
                             if (strncmp(black_board[from_rank - 1][from_file + 2], "B", 1) == 0){
-                                printk("case 8\n");
                                 black_board[from_rank - 1][from_file + 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file + 2], "*", 1) == 0){
-                                printk("case 8\n");
                                 black_board[from_rank - 1][from_file + 2] = "WN";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -868,7 +1701,6 @@ static void cpu_move(void){
                 // pawn
                 else if (strcmp(black_board[from_rank][from_file], "WP") == 0){
                     option = (rand_num % 3 + 1);
-                    printk("PAWN: %d\n", option);
 
                     switch (option){  
                         // diagonal down left
@@ -876,9 +1708,7 @@ static void cpu_move(void){
                             if (from_file == 0){
                                 break;
                             }
-                            printk("case 1\n");
                             if (strncmp(black_board[from_rank + 1][from_file - 1], "B", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank + 1][from_file - 1] = "WP";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -891,9 +1721,7 @@ static void cpu_move(void){
                     
                         // forward
                         case 2:
-                            printk("case 2\n");
                             if (strncmp(black_board[from_rank + 1][from_file], "*", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank + 1][from_file] = "WP";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -909,9 +1737,7 @@ static void cpu_move(void){
                             if (from_file == 7){
                                 break;
                             }
-                            printk("case 3\n");
                             if (strncmp(black_board[from_rank + 1][from_file + 1], "B", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank + 1][from_file + 1] = "WP";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -924,12 +1750,10 @@ static void cpu_move(void){
                     }
 
                 }
-                printk("FLAGS: %d %d\n", found_move, found_pawn);
                 found_pawn = 0;
             }
             
         }
-        printk("NOW CHECK MOVES");
         
 
 
@@ -1770,7 +2594,7 @@ static int handle_comm(const char *comm){
 
     printk(KERN_INFO "HANDLE COMM\n");
 
-    if (strlen(comm) > 13 || strlen(comm) < 3){
+    if (strlen(comm) < 3){
         strncpy(resp_buff, "INVFMT\n", sizeof(resp_buff) - 1);
         return -EINVAL;
     }
