@@ -54,6 +54,11 @@ Decision Justifications: In order to hold my chess board I used a 2d array as it
 the state of the board significantly easier. For a lot of important information such as flags in regard to the state of the game that managed what and when went on, were
 stored as global variables. Having the pieces be strings made it easy to work, search, and modify the chess board.
 Complexity Considerations: Chess is an extremely complex game with practically infinite combinations. This program is an extremely basic version
-of chess, used to focus on learning to build a kernel module and working in that space.
+of chess, used to focus on learning to build a kernel module and working in that space. Some issues dealt with were figuring out how to use a kernel module. Planning and designing
+the chess game. Having to account for the hundreds of possibilities a move can present. And lastly, trying to maintain the flow of the game. 
+
+Additionally, I would like to note I had plenty of technical difficulties with my VM. I reached out to Sanaa based on the recommendation of a TA but havent heard back from her.
+The technical difficulties are why my commits look a little weird on github. I had to use a snapshot and start over just a few days ago when I started the project originally much earlier. Basically,
+some of my commits are no longer visible due to me having to restart project3, however, it shouldn't be a problem because I still have 4 commits.
  
 
