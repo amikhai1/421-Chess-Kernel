@@ -57,12 +57,10 @@ char* reset_black_board[8][8] = {
 
 static char resp_buff[4096];
 static char *arg = NULL;
-//static char move_comm[4096];
 static int chosen_color; // black: 0, white: 1
 static int ongoing_game = 0; // no game: 0, game in progress: 1
 static int whose_move = 0; // user:0, cpu:1 CHANGE BACK TO ZERO LATER
 static int check = 0;
-static int mate = 0;
 
 // Function prototypes (implement these functions with game logic)
 static int chess_open(struct inode *inode, struct file *file);
@@ -76,6 +74,519 @@ static void setup_game(void);
 static void display_board(void);
 static void cpu_move(void);
 static int user_move(char * move_comm);
+static int black_check(char * board[8][8]);
+static int white_check(char * board[8][8]);
+
+static int black_check(char * board[8][8]) {
+    int i, j;
+    int v_flag = 0;
+    int h_flag = 0;
+    int flag = 0;
+
+    // Find the white king's position
+    int king_rank, king_file;
+    for (i = 0; i < 8; i++) {
+        for (j = 0; j < 8; j++) {
+            if (strcmp(board[i][j], "BK") == 0) {
+                king_rank = i;
+                king_file = j;
+                break;
+            }
+        }
+    }
+    // PAWN
+    if ((chosen_color == 1) && ((strcmp(board[king_rank - 1][king_file - 1], "WP") == 0) || (strcmp(board[king_rank - 1][king_file + 1], "WP") == 0))){
+        return 1;
+    } else if ((chosen_color == 0) && ((strcmp(board[king_rank + 1][king_file - 1], "WP") == 0) || (strcmp(board[king_rank + 1][king_file + 1], "WP") == 0))){
+        return 1;
+    }    
+
+    // KNIGHT 
+    if  ((strcmp(board[king_rank - 2][king_file - 1], "WN") == 0) || (strcmp(board[king_rank - 2][king_file + 1], "WN") == 0) || (strcmp(board[king_rank - 1][king_file + 2], "WN") == 0)
+        || (strcmp(board[king_rank + 1][king_file + 2], "WN") == 0) || (strcmp(board[king_rank + 2][king_file + 1], "WN") == 0) || (strcmp(board[king_rank + 2][king_file - 1], "WN") == 0) 
+        || (strcmp(board[king_rank + 1][king_file - 2], "WN") == 0) || (strcmp(board[king_rank - 1][king_file - 2], "WN") == 0)){
+        return 1;
+    } 
+
+    // ROOK
+    for (i = 0; i < 8; i++) {
+        if (strcmp(board[i][king_file], "WR") == 0) {
+            v_flag = 1;
+        }
+        if (strcmp(board[king_rank][i], "WR") == 0) {
+            h_flag = 1;
+        }
+        if (v_flag == 1){
+            if(i > king_rank){
+                for (j = i - 1; j > king_rank; j--) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_rank; j++) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+        if (h_flag == 1){
+            if(i > king_file){
+                for (j = i - 1; j > king_file; j--) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_file; j++) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+    }
+
+    // BISHOP
+    // Check if the path between squares is clear (diagonally)
+    // Check if the move is diagonal (same difference between rank and file in both squares)
+    for (i = king_rank - 1, j = king_file - 1; ((i >= 0) && (j >= 0)); i--, j--){
+        if (strcmp(board[i][j], "WB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file + 1; ((i <= 7) && (j <= 7)); i++, j++){
+        if (strcmp(board[i][j], "WB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file - 1; ((i <= 7) && (j >= 0)); i++, j--){
+        if (strcmp(board[i][j], "WB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank - 1, j = king_file + 1; ((i >= 0) && (j <= 7)); i--, j++){
+        if (strcmp(board[i][j], "WB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    // QUEEN
+    for (i = 0; i < 8; i++) {
+        if (strcmp(board[i][king_file], "WQ") == 0) {
+            v_flag = 1;
+        }
+        if (strcmp(board[king_rank][i], "WQ") == 0) {
+            h_flag = 1;
+        }
+        if (v_flag == 1){
+            if(i > king_rank){
+                for (j = i - 1; j > king_rank; j--) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_rank; j++) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+        if (h_flag == 1){
+            if(i > king_file){
+                for (j = i - 1; j > king_file; j--) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_file; j++) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+    }
+
+    for (i = king_rank - 1, j = king_file - 1; ((i >= 0) && (j >= 0)); i--, j--){
+        if (strcmp(board[i][j], "WQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file + 1; ((i <= 7) && (j <= 7)); i++, j++){
+        if (strcmp(board[i][j], "WQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file - 1; ((i <= 7) && (j >= 0)); i++, j--){
+        if (strcmp(board[i][j], "WQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank - 1, j = king_file + 1; ((i >= 0) && (j <= 7)); i--, j++){
+        if (strcmp(board[i][j], "WQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+
+    // No check found 
+    return 0;
+}
+
+static int white_check(char * board[8][8]) {
+    int i, j;
+    int v_flag = 0;
+    int h_flag = 0;
+    int flag = 0;
+
+    // Find the white king's position
+    int king_rank, king_file;
+    for (i = 0; i < 8; i++) {
+        for (j = 0; j < 8; j++) {
+            if (strcmp(board[i][j], "WK") == 0) {
+                king_rank = i;
+                king_file = j;
+                break;
+            }
+        }
+    }
+    // PAWN
+    if ((chosen_color == 1) && ((strcmp(board[king_rank - 1][king_file - 1], "BP") == 0) || (strcmp(board[king_rank - 1][king_file + 1], "BP") == 0))){
+        return 1;
+    } else if ((chosen_color == 0) && ((strcmp(board[king_rank + 1][king_file - 1], "BP") == 0) || (strcmp(board[king_rank + 1][king_file + 1], "BP") == 0))){
+        return 1;
+    }    
+
+    // KNIGHT 
+    if  ((strcmp(board[king_rank - 2][king_file - 1], "BN") == 0) || (strcmp(board[king_rank - 2][king_file + 1], "BN") == 0) || (strcmp(board[king_rank - 1][king_file + 2], "BN") == 0)
+        || (strcmp(board[king_rank + 1][king_file + 2], "BN") == 0) || (strcmp(board[king_rank + 2][king_file + 1], "BN") == 0) || (strcmp(board[king_rank + 2][king_file - 1], "BN") == 0) 
+        || (strcmp(board[king_rank + 1][king_file - 2], "BN") == 0) || (strcmp(board[king_rank - 1][king_file - 2], "BN") == 0)){
+        return 1;
+    } 
+
+    // ROOK
+    for (i = 0; i < 8; i++) {
+        if (strcmp(board[i][king_file], "BR") == 0) {
+            v_flag = 1;
+        }
+        if (strcmp(board[king_rank][i], "BR") == 0) {
+            h_flag = 1;
+        }
+        if (v_flag == 1){
+            if(i > king_rank){
+                for (j = i - 1; j > king_rank; j--) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_rank; j++) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+        if (h_flag == 1){
+            if(i > king_file){
+                for (j = i - 1; j > king_file; j--) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_file; j++) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+    }
+
+    // BISHOP
+    // Check if the path between squares is clear (diagonally)
+    // Check if the move is diagonal (same difference between rank and file in both squares)
+    for (i = king_rank - 1, j = king_file - 1; ((i >= 0) && (j >= 0)); i--, j--){
+        if (strcmp(board[i][j], "BB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file + 1; ((i <= 7) && (j <= 7)); i++, j++){
+        if (strcmp(board[i][j], "BB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file - 1; ((i <= 7) && (j >= 0)); i++, j--){
+        if (strcmp(board[i][j], "BB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank - 1, j = king_file + 1; ((i >= 0) && (j <= 7)); i--, j++){
+        if (strcmp(board[i][j], "BB") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    // QUEEN
+    for (i = 0; i < 8; i++) {
+        if (strcmp(board[i][king_file], "BQ") == 0) {
+            v_flag = 1;
+        }
+        if (strcmp(board[king_rank][i], "BQ") == 0) {
+            h_flag = 1;
+        }
+        if (v_flag == 1){
+            if(i > king_rank){
+                for (j = i - 1; j > king_rank; j--) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_rank; j++) {
+                    if(strcmp(board[j][king_file], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+        if (h_flag == 1){
+            if(i > king_file){
+                for (j = i - 1; j > king_file; j--) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }else{
+                for (j = i + 1; j < king_file; j++) {
+                    if(strcmp(board[king_rank][j], "**") != 0){
+                        v_flag = 0;
+                        break;
+                    }
+                }
+                // nothing is in the way
+                if(v_flag == 1){
+                    return 1;
+                }
+            }
+        }
+    }
+
+    for (i = king_rank - 1, j = king_file - 1; ((i >= 0) && (j >= 0)); i--, j--){
+        if (strcmp(board[i][j], "BQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file + 1; ((i <= 7) && (j <= 7)); i++, j++){
+        if (strcmp(board[i][j], "BQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank + 1, j = king_file - 1; ((i <= 7) && (j >= 0)); i++, j--){
+        if (strcmp(board[i][j], "BQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+    for (i = king_rank - 1, j = king_file + 1; ((i >= 0) && (j <= 7)); i--, j++){
+        if (strcmp(board[i][j], "BQ") == 0){
+            flag = 1;
+        }
+        if ((flag == 1) && (strcmp(board[i][j], "**") != 0)){
+            flag = 0;
+        }
+    }
+    if (flag == 1){
+        return 1;
+    }
+
+
+    // No check found 
+    return 0;
+}
+
 
 static int user_move(char * move_comm){
     int rank, file, rank2, file2;
@@ -643,7 +1154,6 @@ static int user_move(char * move_comm){
         }
 
         if (move_comm[1] == 'P'){
-            printk("PAWN\n");
             // forward 2 spaces for first move
             if ((strlen(move_comm) == 7) && (move_comm[3] == '2') && (move_comm[6] == '4') && (move_comm[2] == move_comm[5])){
                 rank = 6;
@@ -1017,16 +1527,13 @@ static void cpu_move(void){
     // black board white cpu
     if (chosen_color == 0){
          while (!found_move){
-            printk("FOUND PAWN %d\n", found_pawn);
             rand_num = get_random_u32();
             from_rank = (rand_num % range);
             rand_num = get_random_u32();
             from_file = (rand_num % range);
-            printk(" %d  %d\n", from_rank, from_file);
             if ((from_rank >= 0 || from_rank <= 7 ) && (from_file >= 0 || from_file <= 7 )){
                 if (strncmp(black_board[from_rank][from_file], "W", 1) == 0){
                     found_pawn = 1;
-                    printk("FOUND PAWN: %s\n", black_board[from_rank][from_file]);
                 } 
             }
             rand_num = get_random_u32();
@@ -1048,13 +1555,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file - 1], "B", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank - 1][from_file - 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank - 1][from_file - 1], "*", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank - 1][from_file - 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1066,13 +1571,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank][from_file - 1], "B", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank][from_file - 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank][from_file - 1], "*", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank][from_file - 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1087,13 +1590,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file - 1], "B", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank + 1][from_file - 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank + 1][from_file - 1], "*", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank + 1][from_file - 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1105,13 +1606,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file], "B", 1) == 0){
-                                printk("case 4\n");
                                 black_board[from_rank - 1][from_file] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank - 1][from_file], "*", 1) == 0){
-                                printk("case 4\n");
                                 black_board[from_rank - 1][from_file] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1126,13 +1625,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file + 1], "B", 1) == 0){
-                                printk("case 5\n");
                                 black_board[from_rank + 1][from_file + 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank + 1][from_file + 1], "*", 1) == 0){
-                                printk("case 5\n");
                                 black_board[from_rank + 1][from_file + 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1147,13 +1644,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file + 1], "B", 1) == 0){
-                                printk("case 6\n");
                                 black_board[from_rank - 1][from_file + 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank - 1][from_file + 1], "*", 1) == 0){
-                                printk("case 6\n");
                                 black_board[from_rank - 1][from_file + 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1165,13 +1660,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank][from_file + 1], "B", 1) == 0){
-                                printk("case 7\n");
                                 black_board[from_rank][from_file + 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank][from_file + 1], "*", 1) == 0){
-                                printk("case 7\n");
                                 black_board[from_rank][from_file + 1] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1183,13 +1676,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file], "B", 1) == 0){
-                                printk("case 8\n");
                                 black_board[from_rank + 1][from_file] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank + 1][from_file], "*", 1) == 0){
-                                printk("case 8\n");
                                 black_board[from_rank + 1][from_file] = "WK";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1213,13 +1704,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file - 1], "B", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank - 1][from_file - 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(white_board[from_rank - 1][from_file - 1], "*", 1) == 0){
-                                printk("case 1\n");
                                 black_board[from_rank - 1][from_file - 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1231,13 +1720,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank][from_file - 1], "B", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank][from_file - 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank][from_file - 1], "*", 1) == 0){
-                                printk("case 2\n");
                                 black_board[from_rank][from_file - 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1252,13 +1739,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file - 1], "B", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank + 1][from_file - 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank + 1][from_file - 1], "*", 1) == 0){
-                                printk("case 3\n");
                                 black_board[from_rank + 1][from_file - 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1270,13 +1755,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file], "B", 1) == 0){
-                                printk("case 4\n");
                                 black_board[from_rank - 1][from_file] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank - 1][from_file], "*", 1) == 0){
-                                printk("case 4\n");
                                 black_board[from_rank - 1][from_file] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1291,13 +1774,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file + 1], "B", 1) == 0){
-                                printk("case 5\n");
                                 black_board[from_rank + 1][from_file + 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank + 1][from_file + 1], "*", 1) == 0){
-                                printk("case 5\n");
                                 black_board[from_rank + 1][from_file + 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1312,13 +1793,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank - 1][from_file + 1], "B", 1) == 0){
-                                printk("case 6\n");
                                 black_board[from_rank - 1][from_file + 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank - 1][from_file + 1], "*", 1) == 0){
-                                printk("case 6\n");
                                 black_board[from_rank - 1][from_file + 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1330,13 +1809,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank][from_file + 1], "B", 1) == 0){
-                                printk("case 7\n");
                                 black_board[from_rank][from_file + 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank][from_file + 1], "*", 1) == 0){
-                                printk("case 7\n");
                                 black_board[from_rank][from_file + 1] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -1348,13 +1825,11 @@ static void cpu_move(void){
                                 break;
                             }
                             if (strncmp(black_board[from_rank + 1][from_file], "B", 1) == 0){
-                                printk("case 8\n");
                                 black_board[from_rank + 1][from_file] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
                             } 
                             if (strncmp(black_board[from_rank + 1][from_file], "*", 1) == 0){
-                                printk("case 8\n");
                                 black_board[from_rank + 1][from_file] = "WQ";
                                 black_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -2468,7 +2943,6 @@ static void cpu_move(void){
                 // pawn
                 else if (strcmp(white_board[from_rank][from_file], "BP") == 0){
                     option = (rand_num % 3 + 1);
-                    printk("PAWN: %d\n", option);
 
                     switch (option){  
                         // diagonal down left
@@ -2476,9 +2950,7 @@ static void cpu_move(void){
                             if (from_file == 0){
                                 break;
                             }
-                            printk("case 1\n");
                             if (strncmp(white_board[from_rank + 1][from_file - 1], "W", 1) == 0){
-                                printk("case 1\n");
                                 white_board[from_rank + 1][from_file - 1] = "BP";
                                 white_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -2491,9 +2963,7 @@ static void cpu_move(void){
                     
                         // forward
                         case 2:
-                            printk("case 2\n");
                             if (strncmp(white_board[from_rank + 1][from_file], "*", 1) == 0){
-                                printk("case 2\n");
                                 white_board[from_rank + 1][from_file] = "BP";
                                 white_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -2509,9 +2979,7 @@ static void cpu_move(void){
                             if (from_file == 7){
                                 break;
                             }
-                            printk("case 3\n");
                             if (strncmp(white_board[from_rank + 1][from_file + 1], "W", 1) == 0){
-                                printk("case 3\n");
                                 white_board[from_rank + 1][from_file + 1] = "BP";
                                 white_board[from_rank][from_file] = "**";
                                 found_move = 1;
@@ -2524,12 +2992,10 @@ static void cpu_move(void){
                     }
 
                 }
-                printk("FLAGS: %d %d\n", found_move, found_pawn);
                 found_pawn = 0;
             }
             
         }
-        printk("NOW CHECK MOVES");
         
     }
     strncpy(resp_buff, "OK\n", sizeof(resp_buff) - 1);
@@ -2652,8 +3118,22 @@ static int handle_comm(const char *comm){
             strncpy(resp_buff, "OOT\n", sizeof(resp_buff) - 1);
         } else {
             printk(KERN_INFO "User's Turn\n");
-            //strncpy(move_comm, arg, sizeof(move_comm) - 1);
             user_move(arg);
+            whose_move = 1;
+            /*
+            if(chosen_color == 1){
+                if(black_check(white_board)){
+                    check = 1;
+                    strncpy(resp_buff, "CHECK\n", sizeof(resp_buff) - 1);
+                }
+            } else {
+                if(white_check(black_board)){
+                    check = 1;
+                    strncpy(resp_buff, "CHECK\n", sizeof(resp_buff) - 1);
+                }
+            }
+            */
+            
         }
     }
     else if (strcmp(comm_code, "03") == 0) {
@@ -2668,6 +3148,20 @@ static int handle_comm(const char *comm){
         } else {
             printk(KERN_INFO "CPU's Turn\n");
             cpu_move();
+            whose_move = 0;
+            /*
+            if(chosen_color == 1){
+                if(white_check(white_board)){
+                    check = 1;
+                    strncpy(resp_buff, "CHECK\n", sizeof(resp_buff) - 1);
+                }
+            } else {
+                if(black_check(black_board)){
+                    check = 1;
+                    strncpy(resp_buff, "CHECK\n", sizeof(resp_buff) - 1);
+                }
+            }
+            */
         }
     }
     else if (strcmp(comm_code, "04") == 0) {
@@ -2681,7 +3175,6 @@ static int handle_comm(const char *comm){
         return -EINVAL;
     }
 
-    //memset(comm_code, 0, sizeof(comm_code));
     return status;
 }
 
