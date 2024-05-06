@@ -1,3 +1,59 @@
 name: Sasha Mikhailova
 email: amikhai1@umbc.edu
 id: KC45372
+
+This is a README file for a chess program. It provides information about the program's funcitonality, usage, and potential
+areas for further development. This program simuates a two player game between a human user and a CPU.
+
+To run the code go into chess directory, and use these commands (some examples):
+sudo bash
+make
+insmod chess.ko
+echo "00 W" > /dev/chess
+echo "01" > /dev/chess
+cat /dev/chess
+echo "02 WPe2-e4" > /dev/chess
+echo "03" > /dev/chess
+echo "04" > /dev/chess
+rmmod chess
+
+Data Structures
+
+Chessboard Representation: The chessboard is represented as a two-dimensional array of size 8x8. Each element in the array holds a string of two characters encoding the piece occupying that square (“WK”, “WR”, “BN”, “BP”, “**”). This approach offers efficient access to specific squares by separating the individual spaces yet keeping them stored all together. Additionally, this simplifies visualization.
+Piece Encoding: Pieces are encoded in an array as a string value. They are represented by two capital letters. The first signifies whether it’s a white or black piece (W or B). The second character represents what kind of piece it is (P, N, K, Q, B, R). This compact encoding allows for efficient storage and manipulation within the chessboard array.
+Game State Management: I used Boolean flags to manage the state of my game. They track which color the user chose, whose turn it is, whether the game has started, and whether there’s check.
+
+Move Validation
+
+General Approach:  I check for piece move legality based on whichever piece is chosen. This way I can check for each of the specific paths depending on which piece it is. I have conditionals set up where you can only move to either an empty space or capture. This makes sure you don’t capture your own pieces.
+Collision Detection: I have a conditional statement that makes sure the piece only moves if there is the space for it to me so either an empty space or an opponent’s piece.
+Special Cases: Pawn promotion is handled using a conditional statement for the CPU. If the pawn reaches the end, it gets promoted to a better piece. For the user, the user is who decides on the promotion through its command. Based on their command, the promotion is completed. For Check, these are detected using a separate function that analyzes potential threats to the king from all the enemy pieces by making the king simulate all the various potential attacks.
+
+Check and Checkmate Detection
+
+My Check is partially finished however I wasn't able to completely debug it and it currentl hinders the run of my chess game, so I 
+commented it out. It is still in my chess.c file, it simply never gets called since it isn't fully functional yet.
+
+Check Detection: An iterative process that makes the king pretend to be each of the pieces and check if there’s anyone attacking it by simulating each of the piece’s attacks. For example, if the king pretends to be a Knight and it goes in the L shape and happens to land on a knight, that means that the king is under attack from that Knight. This way you only have to know the location of a singular piece rather than checking all 15 potential pieces and their attacks.
+Checkmate Detection: Since Mate is an optional feature in this project, the only way to end the game and still following the rules of chess is to have the user resign.
+
+CPU Move Determination
+
+Strategy Implementation: My CPU is purposefully extremely unskilled. It matches the levels of a beginner chess player. It chooses random pieces based on whether there is a valid legal move. It may not be the
+smartest move but it is always legal.
+Difficulty Levels: Different levels of difficulty do not impact any of the CPU’s decision making since it is completely random.
+
+Extra Credit Implementations
+
+No extra credit implementation
+ 
+
+Design Rationale
+
+Decision Justifications: In order to hold my chess board I used a 2d array as it was simple and allowed for easy indexing. Additionally it made printing
+the state of the board significantly easier. For a lot of important information such as flags in regard to the state of the game that managed what and when went on, were
+stored as global variables. Having the pieces be strings made it easy to work, search, and modify the chess board.
+Complexity Considerations: Chess is an extremely complex game with practically infinite combinations. This program is an extremely basic version
+of chess, used to focus on learning to build a kernel module and working in that space.
+ 
+

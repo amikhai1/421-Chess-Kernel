@@ -60,7 +60,7 @@ static char *arg = NULL;
 static int chosen_color; // black: 0, white: 1
 static int ongoing_game = 0; // no game: 0, game in progress: 1
 static int whose_move = 0; // user:0, cpu:1 CHANGE BACK TO ZERO LATER
-static int check = 0;
+//static int check = 0;
 
 // Function prototypes (implement these functions with game logic)
 static int chess_open(struct inode *inode, struct file *file);
@@ -74,9 +74,9 @@ static void setup_game(void);
 static void display_board(void);
 static void cpu_move(void);
 static int user_move(char * move_comm);
-static int black_check(char * board[8][8]);
-static int white_check(char * board[8][8]);
-
+//static int black_check(char * board[8][8]);
+//static int white_check(char * board[8][8]);
+/*
 static int black_check(char * board[8][8]) {
     int i, j;
     int v_flag = 0;
@@ -586,7 +586,7 @@ static int white_check(char * board[8][8]) {
     // No check found 
     return 0;
 }
-
+*/
 
 static int user_move(char * move_comm){
     int rank, file, rank2, file2;
